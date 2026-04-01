@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0">
+<title>Havo Sifati Monitoringi</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0f1117;color:#fff;min-height:100vh}
+.app{max-width:480px;margin:0 auto;padding:16px}
+
+/* Header */
+.header{display:flex;align-items:center;justify-content:space-between;margin-bottom:20px;padding-top:8px}
+.header-title{font-size:17px;font-weight:600;color:#fff}
+.lang-btns{display:flex;gap:6px}
+.lang-btn{padding:5px 13px;border-radius:20px;border:1px solid #2a2d3a;background:transparent;cursor:pointer;font-size:12px;color:#9ca3af;transition:all 0.2s}
+.lang-btn.active{background:#1D9E75;color:#fff;border-color:#1D9E75}
+
+/* Location tabs */
+.loc-scroll{display:flex;gap:8px;overflow-x:auto;padding-bottom:4px;margin-bottom:20px;scrollbar-width:none}
+.loc-scroll::-webkit-scrollbar{display:none}
+.loc-btn{padding:7px 16px;border-radius:20px;border:1px solid #2a2d3a;background:#1a1d2e;cursor:pointer;font-size:13px;color:#9ca3af;white-space:nowrap;transition:all 0.2s}
+.loc-btn.active{background:#1D9E75;color:#fff;border-color:#1D9E75}
+
+/* AQI big card */
+.aqi-card{background:#1a1d2e;border-radius:20px;padding:20px;margin-bottom:16px;border:1px solid #2a2d3a}
+.aqi-top{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:16px}
+.aqi-left{}
+.aqi-label{font-size:12px;color:#9ca3af;margin-bottom:4px}
+.aqi-city{font-size:20px;font-weight:700;color:#fff}
+.aqi-right{text-align:right}
+.aqi-num-label{font-size:11px;color:#9ca3af}
+.aqi-num{font-size:42px;font-weight:700;line-height:1}
+.aqi-bar-wrap{margin-bottom:8px}
+.aqi-bar-bg{height:10px;border-radius:5px;background:linear-gradient(to right,#1D9E75 0%,#FAC775 40%,#D85A30 70%,#E24B4A 100%);position:relative}
+.aqi-marker{position:absolute;top:-5px;width:6px;height:20px;background:#fff;border-radius:3px;transform:translateX(-50%);transition:left 0.6s ease;box-shadow:0 0 6px rgba(0,0,0,0.5)}
+.aqi-status-text{font-size:13px;font-weight:500;margin-top:8px}
+.aqi-bar-labels{display:flex;justify-content:space-between;margin-top:4px}
+.aqi-bar-labels span{font-size:10px;color:#6b7280}
+
+/* Metric grid */
+.metric-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:16px}
+.mcard{background:#1a1d2e;border-radius:16px;padding:14px;border:1px solid #2a2d3a;position:relative;overflow:hidden}
+.mcard::before{content:'';position:absolute;top:0;left:0;right:0;height:3px;border-radius:16px 16px 0 0}
+.mcard.danger::before{background:#E24B4A}
+.mcard.warning::before{background:#FAC775}
+.mcard.good::before{background:#1D9E75}
+.mcard-name{font-size:11px;color:#9ca3af;margin-bottom:6px;font-weight:500;letter-spacing:0.5px}
+.mcard-val{font-size:28px;font-weight:700;color:#fff;line-height:1}
+.mcard-unit{font-size:10px;color:#6b7280;margin-top:3px}
+.mcard-badge{display:inline-block;margin-top:8px;font-size:10px;padding:3px 8px;border-radius:10px;font-weight:600}
+.badge-good{background:rgba(29,158,117,0.2);color:#1D9E75}
+.badge-mod{background:rgba(250,199,117,0.2);color:#FAC775}
+.badge-bad{background:rgba(226,75,74,0.2);color:#E24B4A}
+
+/* Charts */
+.chart-card{background:#1a1d2e;border-radius:20px;padding:16px;margin-bottom:16px;border:1px solid #2a2d3a}
+.chart-card-title{font-size:13px;font-weight:600;color:#fff;margin-bottom:14px}
+.chart-wrap{position:relative;width:100%;height:160px}
+
+/* Tip */
+.tip-card{background:rgba(29,158,117,0.12);border:1px solid rgba(29,158,117,0.3);border-radius:16px;padding:14px;display:flex;gap:10px;margin-bottom:16px}
+.tip-icon{width:28px;height:28px;border-radius:50%;background:#1D9E75;display:flex;align-items:center;justify-content:center;flex-shrink:0;font-size:14px}
+.tip-text{font-size:12px;color:#d1d5db;line-height:1.6}
+
+/* Footer */
+.footer{text-align:center;font-size:11px;color:#4b5563;padding:8px 0 20px}
+
+/* Niqob promo */
+.promo-card{background:linear-gradient(135deg,#1a2a1e,#1a1d2e);border:1px solid rgba(29,158,117,0.4);border-radius:20px;padding:16px;margin-bottom:16px;display:flex;align-items:center;gap:12px}
+.promo-icon{font-size:32px;flex-shrink:0}
+.promo-text{}
+.promo-title{font-size:13px;font-weight:600;color:#1D9E75;margin-bottom:3px}
+.promo-desc{font-size:11px;color:#9ca3af;line-height:1.5}
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-title" id="main-title">Havo sifati</div>
+    <div class="lang-btns">
+      <button class="lang-btn active" onclick="setLang('uz')">O'zbek</button>
+      <button class="lang-btn" onclick="setLang('ru')">Рус</button>
+    </div>
+  </div>
+
+  <!-- Location -->
+  <div class="loc-scroll">
+    <button class="loc-btn active" onclick="setCity('termiz')">📍 Termiz</button>
+    <button class="loc-btn" onclick="setCity('tashkent')">📍 Toshkent</button>
+    <button class="loc-btn" onclick="setCity('samarkand')">📍 Samarqand</button>
+    <button class="loc-btn" onclick="setCity('nukus')">📍 Nukus</button>
+  </div>
+
+  <!-- AQI Card -->
+  <div class="aqi-card">
+    <div class="aqi-top">
+      <div class="aqi-left">
+        <div class="aqi-label" id="lbl-city-label">Shahar</div>
+        <div class="aqi-city" id="city-name">Termiz</div>
+      </div>
+      <div class="aqi-right">
+        <div class="aqi-num-label">AQI</div>
+        <div class="aqi-num" id="aqi-num" style="color:#E24B4A">158</div>
+      </div>
+    </div>
+    <div class="aqi-bar-wrap">
+      <div class="aqi-bar-bg">
+        <div class="aqi-marker" id="aqi-marker" style="left:52%"></div>
+      </div>
+      <div class="aqi-bar-labels">
+        <span id="lbl-good">Yaxshi</span>
+        <span id="lbl-mod">O'rtacha</span>
+        <span id="lbl-bad">Zararli</span>
+        <span id="lbl-danger">Xavfli</span>
+      </div>
+    </div>
+    <div class="aqi-status-text" id="aqi-status" style="color:#E24B4A">⚠ Zararli — Niqob kiyish tavsiya etiladi</div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="metric-grid">
+    <div class="mcard danger" id="card-pm25">
+      <div class="mcard-name">PM2.5</div>
+      <div class="mcard-val" id="pm25-val">75</div>
+      <div class="mcard-unit">μg/m³</div>
+      <span class="mcard-badge badge-bad" id="pm25-badge">Yuqori</span>
+    </div>
+    <div class="mcard danger" id="card-pm10">
+      <div class="mcard-name">PM10</div>
+      <div class="mcard-val" id="pm10-val">120</div>
+      <div class="mcard-unit">μg/m³</div>
+      <span class="mcard-badge badge-bad" id="pm10-badge">Yuqori</span>
+    </div>
+    <div class="mcard warning" id="card-co">
+      <div class="mcard-name">CO</div>
+      <div class="mcard-val" id="co-val">4.2</div>
+      <div class="mcard-unit">mg/m³</div>
+      <span class="mcard-badge badge-mod" id="co-badge">O'rtacha</span>
+    </div>
+    <div class="mcard warning" id="card-no2">
+      <div class="mcard-name">NO₂</div>
+      <div class="mcard-val" id="no2-val">38</div>
+      <div class="mcard-unit">μg/m³</div>
+      <span class="mcard-badge badge-mod" id="no2-badge">O'rtacha</span>
+    </div>
+    <div class="mcard good" id="card-hum">
+      <div class="mcard-name" id="lbl-humidity">Namlik</div>
+      <div class="mcard-val" id="hum-val">42</div>
+      <div class="mcard-unit">%</div>
+      <span class="mcard-badge badge-good" id="hum-badge">Yaxshi</span>
+    </div>
+    <div class="mcard warning" id="card-temp">
+      <div class="mcard-name" id="lbl-temp">Harorat</div>
+      <div class="mcard-val" id="temp-val">34</div>
+      <div class="mcard-unit">°C</div>
+      <span class="mcard-badge badge-mod" id="temp-badge">Issiq</span>
+    </div>
+  </div>
+
+  <!-- Chart 1 -->
+  <div class="chart-card">
+    <div class="chart-card-title" id="chart1-title">Kunlik PM2.5 darajasi</div>
+    <div class="chart-wrap"><canvas id="chart1"></canvas></div>
+  </div>
+
+  <!-- Chart 2 -->
+  <div class="chart-card">
+    <div class="chart-card-title" id="chart2-title">Gaz tarkibi taqqoslash</div>
+    <div class="chart-wrap"><canvas id="chart2"></canvas></div>
+  </div>
+
+  <!-- Promo niqob -->
+  <div class="promo-card">
+    <div class="promo-icon">😷</div>
+    <div class="promo-text">
+      <div class="promo-title" id="promo-title">Innovatsion Nafas Niqobi</div>
+      <div class="promo-desc" id="promo-desc">PM2.5, PM10, CO, NO₂ gazlarini filtrlaydi. O'pka saratoni bemorlari uchun maxsus ishlab chiqilgan.</div>
+    </div>
+  </div>
+
+  <!-- Tip -->
+  <div class="tip-card">
+    <div class="tip-icon">💡</div>
+    <div class="tip-text" id="tip-text">Hozirgi havo sifati <strong>zararli darajada</strong>. Innovatsion nafas niqobini kiyish tavsiya etiladi. PM2.5 va PM10 darajasi normadan 3–5 barobar yuqori.</div>
+  </div>
+
+  <div class="footer" id="footer-text">© 2026 Innovatsion Nafas Niqobi — Toshniyozov Hasan</div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.js"></script>
+<script>
+const T = {
+  uz:{
+    title:'Havo sifati',cityLabel:'Shahar',
+    humidity:'Namlik',temp:'Harorat',
+    good:'Yaxshi',mod:"O'rtacha",bad:'Zararli',danger:'Xavfli',
+    c1:'Kunlik PM2.5 darajasi',c2:'Gaz tarkibi taqqoslash',
+    promoTitle:'Innovatsion Nafas Niqobi',
+    promoDesc:"PM2.5, PM10, CO, NO₂ gazlarini filtrlaydi. O'pka saratoni bemorlari uchun maxsus ishlab chiqilgan.",
+    footer:'© 2026 Innovatsion Nafas Niqobi — Toshniyozov Hasan',
+    badges:{good:'Yaxshi',mod:"O'rtacha",bad:'Yuqori',warm:'Issiq',cool:'Salqin'},
+    status:{
+      termiz:"⚠ Zararli — Niqob kiyish tavsiya etiladi",
+      tashkent:"⚡ O'rtacha — Ehtiyot bo'ling",
+      samarkand:"✓ Qoniqarli — Nisbatan xavfsiz",
+      nukus:"⚠ Yuqori — Niqob tavsiya etiladi"
+    },
+    tips:{
+      termiz:"Hozirgi havo sifati <strong>zararli darajada</strong>. Innovatsion nafas niqobini kiyish tavsiya etiladi. PM2.5 va PM10 darajasi normadan 3–5 barobar yuqori.",
+      tashkent:"Havo sifati <strong>o'rtacha</strong>. Uzoq sayr paytida niqob tavsiya etiladi. Avtomobil chiqindi gazlari asosiy manba.",
+      samarkand:"Havo sifati <strong>qoniqarli</strong>. Ehtiyot choralarini ko'ring, ayniqsa ertalab va kechqurun.",
+      nukus:"PM10 darajasi <strong>yuqori</strong>. Shamol tufayli chang ko'payishi mumkin. Niqob kiyish tavsiya etiladi."
+    }
+  },
+  ru:{
+    title:'Качество воздуха',cityLabel:'Город',
+    humidity:'Влажность',temp:'Температура',
+    good:'Хорошо',mod:'Средне',bad:'Вредно',danger:'Опасно',
+    c1:'Уровень PM2.5 за сутки',c2:'Состав загрязнителей',
+    promoTitle:'Инновационная дыхательная маска',
+    promoDesc:'Фильтрует PM2.5, PM10, CO, NO₂. Разработана специально для больных раком лёгких.',
+    footer:'© 2026 Инновационная маска — Тошниёзов Хасан',
+    badges:{good:'Норма',mod:'Средне',bad:'Высокий',warm:'Жарко',cool:'Прохладно'},
+    status:{
+      termiz:"⚠ Вредно — рекомендуется маска",
+      tashkent:"⚡ Средне — будьте осторожны",
+      samarkand:"✓ Удовлетворительно — относительно безопасно",
+      nukus:"⚠ Высокий — маска рекомендуется"
+    },
+    tips:{
+      termiz:"Качество воздуха <strong>вредное</strong>. Рекомендуется надеть инновационную маску. PM2.5 и PM10 превышают норму в 3–5 раз.",
+      tashkent:"Качество воздуха <strong>среднее</strong>. Маска рекомендуется при длительных прогулках. Выхлопные газы — основной источник.",
+      samarkand:"Качество воздуха <strong>удовлетворительное</strong>. Соблюдайте меры, особенно утром и вечером.",
+      nukus:"Уровень PM10 <strong>повышен</strong>. Возможно усиление пыли из-за ветра. Рекомендуется маска."
+    }
+  }
+};
+
+const cities = {
+  termiz:{name:'Termiz',nameRu:'Термиз',pm25:75,pm10:120,co:4.2,no2:38,hum:42,temp:34,aqi:158,aqiPct:52,
+    pm25L:2,pm10L:2,coL:1,no2L:1,humL:0,tempL:2,
+    daily:[45,60,80,95,75,68,72,90,110,75,62,58]},
+  tashkent:{name:'Toshkent',nameRu:'Ташкент',pm25:35,pm10:55,co:2.1,no2:52,hum:55,temp:28,aqi:88,aqiPct:28,
+    pm25L:1,pm10L:1,coL:0,no2L:1,humL:0,tempL:1,
+    daily:[20,30,40,55,50,38,35,42,55,35,28,22]},
+  samarkand:{name:'Samarqand',nameRu:'Самарканд',pm25:18,pm10:30,co:1.1,no2:22,hum:62,temp:25,aqi:52,aqiPct:15,
+    pm25L:0,pm10L:0,coL:0,no2L:0,humL:0,tempL:1,
+    daily:[12,15,20,28,22,18,16,20,25,18,14,12]},
+  nukus:{name:'Nukus',nameRu:'Нукус',pm25:55,pm10:90,co:3.1,no2:30,hum:28,temp:31,aqi:130,aqiPct:42,
+    pm25L:2,pm10L:2,coL:1,no2L:0,humL:1,tempL:2,
+    daily:[38,48,65,80,60,55,58,72,88,62,48,40]}
+};
+
+const hours = ['00','02','04','06','08','10','12','14','16','18','20','22'];
+const badgeClass = ['badge-good','badge-mod','badge-bad'];
+const cardClass = ['good','warning','danger'];
+const aqiColors = ['#1D9E75','#FAC775','#E24B4A'];
+
+let lang='uz', city='termiz', chart1, chart2;
+
+function setLang(l){
+  lang=l;
+  document.querySelectorAll('.lang-btn').forEach(b=>{
+    b.classList.toggle('active',(l==='uz'&&b.textContent.includes("O'zbek"))||(l==='ru'&&b.textContent.includes('Рус')));
+  });
+  update();
+}
+
+function setCity(c){
+  city=c;
+  const labels={termiz:'Termiz',tashkent:'Toshkent',samarkand:'Samarqand',nukus:'Nukus'};
+  document.querySelectorAll('.loc-btn').forEach(b=>{
+    b.classList.toggle('active',b.textContent.includes(labels[c]));
+  });
+  update();
+}
+
+function update(){
+  const t=T[lang], d=cities[city];
+  document.getElementById('main-title').textContent=t.title;
+  document.getElementById('lbl-city-label').textContent=t.cityLabel;
+  document.getElementById('city-name').textContent=lang==='uz'?d.name:d.nameRu;
+  document.getElementById('lbl-humidity').textContent=t.humidity;
+  document.getElementById('lbl-temp').textContent=t.temp;
+  document.getElementById('lbl-good').textContent=t.good;
+  document.getElementById('lbl-mod').textContent=t.mod;
+  document.getElementById('lbl-bad').textContent=t.bad;
+  document.getElementById('lbl-danger').textContent=t.danger;
+  document.getElementById('chart1-title').textContent=t.c1;
+  document.getElementById('chart2-title').textContent=t.c2;
+  document.getElementById('promo-title').textContent=t.promoTitle;
+  document.getElementById('promo-desc').textContent=t.promoDesc;
+  document.getElementById('footer-text').textContent=t.footer;
+
+  const aqiEl=document.getElementById('aqi-num');
+  aqiEl.textContent=d.aqi;
+  aqiEl.style.color=aqiColors[d.pm25L];
+  document.getElementById('aqi-marker').style.left=d.aqiPct+'%';
+  document.getElementById('aqi-status').textContent=t.status[city];
+  document.getElementById('aqi-status').style.color=aqiColors[d.pm25L];
+  document.getElementById('tip-text').innerHTML=t.tips[city];
+
+  const setCard=(id,cardId,val,unit,badgeId,levelArr,level)=>{
+    document.getElementById(id).textContent=typeof val==='number'&&!Number.isInteger(val)?val.toFixed(1):val;
+    const badge=document.getElementById(badgeId);
+    badge.textContent=levelArr[level];
+    badge.className='mcard-badge '+badgeClass[level];
+    const card=document.getElementById(cardId);
+    card.className='mcard '+cardClass[level];
+  };
+  setCard('pm25-val','card-pm25',d.pm25,'μg/m³','pm25-badge',[t.badges.good,t.badges.mod,t.badges.bad],d.pm25L);
+  setCard('pm10-val','card-pm10',d.pm10,'μg/m³','pm10-badge',[t.badges.good,t.badges.mod,t.badges.bad],d.pm10L);
+  setCard('co-val','card-co',d.co,'mg/m³','co-badge',[t.badges.good,t.badges.mod,t.badges.bad],d.coL);
+  setCard('no2-val','card-no2',d.no2,'μg/m³','no2-badge',[t.badges.good,t.badges.mod,t.badges.bad],d.no2L);
+  setCard('hum-val','card-hum',d.hum,'%','hum-badge',[t.badges.good,t.badges.mod,t.badges.bad],d.humL);
+  setCard('temp-val','card-temp',d.temp,'°C','temp-badge',[t.badges.cool,t.badges.mod,t.badges.warm],d.tempL);
+
+  if(chart1){chart1.data.datasets[0].data=d.daily;chart1.update();}
+  if(chart2){
+    const v=[d.pm25,d.pm10,Math.round(d.co*10),d.no2];
+    chart2.data.datasets[0].data=v;chart2.update();
+  }
+}
+
+document.addEventListener('DOMContentLoaded',()=>{
+  chart1=new Chart(document.getElementById('chart1'),{
+    type:'line',
+    data:{labels:hours,datasets:[{data:cities.termiz.daily,borderColor:'#E24B4A',
+      backgroundColor:'rgba(226,75,74,0.15)',borderWidth:2,pointRadius:3,
+      pointBackgroundColor:'#E24B4A',fill:true,tension:0.4}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6b7280',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'}},
+        y:{ticks:{color:'#6b7280',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'}}
+      }}
+  });
+  chart2=new Chart(document.getElementById('chart2'),{
+    type:'bar',
+    data:{labels:['PM2.5','PM10','CO×10','NO₂'],
+      datasets:[{data:[75,120,42,38],
+        backgroundColor:['#E24B4A','#BA7517','#185FA5','#1D9E75'],
+        borderRadius:6}]},
+    options:{responsive:true,maintainAspectRatio:false,
+      plugins:{legend:{display:false}},
+      scales:{
+        x:{ticks:{color:'#6b7280',font:{size:11}},grid:{display:false}},
+        y:{ticks:{color:'#6b7280',font:{size:10}},grid:{color:'rgba(255,255,255,0.05)'}}
+      }}
+  });
+  update();
+});
+</script>
+</body>
+</html>
